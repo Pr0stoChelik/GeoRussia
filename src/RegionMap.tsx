@@ -13,6 +13,8 @@ type MapProps = Paint & {
   revealNames?: boolean;
   preview?: boolean;
   interactive?: boolean;
+  questionKey?: number;
+  reviewingMistake?: boolean;
 };
 
 let pending: ReturnType<typeof loadAtlas> | undefined;
@@ -60,7 +62,7 @@ const Shapes = memo(function Shapes({ outlines, target, correct, wrong, choose, 
   });
 });
 
-export default function RegionMap({ choose, revealNames, preview, interactive, target, correct, wrong }: MapProps) {
+export default function RegionMap({ choose, revealNames, preview, interactive, target, correct, wrong, questionKey, reviewingMistake }: MapProps) {
   const { atlas, failed, retry } = useAtlas();
   const svg = useRef<SVGSVGElement>(null);
   const layer = useRef<SVGGElement>(null);
@@ -68,7 +70,9 @@ export default function RegionMap({ choose, revealNames, preview, interactive, t
   const pointer = useRef<{ x: number; y: number; id: number } | null>(null);
   const drag = useRef(false);
   const wasDrag = useRef(() => drag.current);
-  const [insets, setInsets] = useState(false);
+  const [insetsFor, setInsetsFor] = useState<number | null>(null);
+  const insetKey = questionKey ?? -1;
+  const insets = insetsFor === insetKey;
   const hasMap = Boolean(atlas);
 
   useEffect(() => {
@@ -80,6 +84,7 @@ export default function RegionMap({ choose, revealNames, preview, interactive, t
       .translateExtent([[-width * 0.55, -height * 0.55], [width * 1.55, height * 1.55]])
       .scaleExtent([1, 18])
       .clickDistance(6)
+      .filter(event => svg.current?.dataset.reviewing !== 'true' && (!event.ctrlKey || event.type === 'wheel') && !event.button)
       .on('zoom', event => content.setAttribute('transform', event.transform.toString()));
     selection.call(behavior).on('dblclick.zoom', null);
     controls.current = {
@@ -88,6 +93,10 @@ export default function RegionMap({ choose, revealNames, preview, interactive, t
     };
     return () => { selection.on('.zoom', null); };
   }, [interactive, hasMap]);
+
+  useEffect(() => {
+    if (questionKey !== undefined && hasMap) controls.current.reset();
+  }, [questionKey, hasMap, reviewingMistake]);
 
   const down = (event: PointerEvent<SVGSVGElement>) => {
     if (!event.isPrimary) { drag.current = true; return; }
@@ -110,22 +119,22 @@ export default function RegionMap({ choose, revealNames, preview, interactive, t
 
   return <div className={preview ? 'hero-map' : 'atlas'}>
     <svg className={choose ? 'geo selectable' : 'geo'} ref={svg} viewBox={`0 0 ${width} ${height}`}
-      aria-label={preview ? undefined : 'Карта субъектов'} aria-hidden={preview || undefined}
+      data-reviewing={reviewingMistake || undefined} aria-label={preview ? undefined : 'Карта субъектов'} aria-hidden={preview || undefined}
       onPointerDownCapture={down} onPointerMoveCapture={move} onPointerUpCapture={stop} onPointerCancelCapture={stop}>
-      <g ref={layer}>
+      <g ref={layer} className={reviewingMistake ? 'reviewing-map' : undefined}>
         <Shapes outlines={atlas!.main} target={target} correct={correct} wrong={wrong}
           choose={choose} revealNames={revealNames} wasDrag={wasDrag.current} tabStops />
       </g>
     </svg>
     {!preview && <>
       <div className="atlas-tools" aria-label="Масштаб карты">
-        <button type="button" title="Увеличить" aria-label="Увеличить" onClick={() => controls.current.change(1.5)}><Plus size={19} /></button>
-        <button type="button" title="Уменьшить" aria-label="Уменьшить" onClick={() => controls.current.change(1 / 1.5)}><Minus size={19} /></button>
-        <button type="button" title="Сбросить масштаб" aria-label="Сбросить масштаб" onClick={() => controls.current.reset()}><Maximize size={16} /></button>
+        <button type="button" disabled={reviewingMistake} title="Увеличить" aria-label="Увеличить" onClick={() => controls.current.change(1.5)}><Plus size={19} /></button>
+        <button type="button" disabled={reviewingMistake} title="Уменьшить" aria-label="Уменьшить" onClick={() => controls.current.change(1 / 1.5)}><Minus size={19} /></button>
+        <button type="button" disabled={reviewingMistake} title="Сбросить масштаб" aria-label="Сбросить масштаб" onClick={() => controls.current.reset()}><Maximize size={16} /></button>
       </div>
       <div className="atlas-bottom">
-        <button className="inset-toggle" aria-expanded={insets} onClick={() => setInsets(value => !value)}><Crosshair size={16} /> Врезки</button>
-        {insets && <div className="insets">
+        <button className="inset-toggle" disabled={reviewingMistake} aria-expanded={insets && !reviewingMistake} onClick={() => setInsetsFor(insets ? null : insetKey)}><Crosshair size={16} /> Врезки</button>
+        {insets && !reviewingMistake && <div className="insets">
           {insetGroups.map((group, index) => <div className="inset" key={group.label}>
             <span>{group.label}</span>
             <svg className={choose ? 'selectable' : undefined} viewBox={`0 0 ${insetWidth} ${insetHeight}`} aria-label={group.label}>

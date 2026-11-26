@@ -120,8 +120,6 @@ a { color: inherit; }
 .stat-number { font-size: 25px; line-height: 1.15; font-weight: 750; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 .stat-number small { color: var(--faint); font-size: 14px; letter-spacing: 0; font-weight: 550; }
 .footer { margin-top: auto; padding-block: 15px 19px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
-.footer-note { display: flex; align-items: start; gap: 8px; margin-bottom: 5px; }
-.footer-note svg { flex: none; margin-top: 1px; }
 .footer a { text-underline-offset: 2px; }
 
 .setup { width: min(505px, calc(100% - 26px)); max-height: min(95vh, 800px); overflow-y: auto; border: 1px solid var(--line); border-radius: 19px; background: var(--panel); color: var(--text); padding: 0; box-shadow: 0 32px 100px #0008; }
@@ -317,3 +315,64 @@ progress::-moz-progress-bar { background: var(--accent); }
   animation: feedback-countdown linear both;
 }
 @keyframes feedback-countdown { to { transform: scaleX(0); } }
+
+.about h2 { margin-top: 20px; font-size: 18px; }
+.reviewing-map { transition: transform 220ms ease-out; }
+@media (max-width: 680px) {
+  html:has(.active-quiz), body:has(.active-quiz) { overflow: hidden; overscroll-behavior: none; scrollbar-gutter: auto; }
+  #root:has(.active-quiz) { min-height: 0; }
+  #root:has(.active-quiz) > .header { display: none; }
+  .active-quiz {
+    width: 100%;
+    height: 100dvh;
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .active-quiz .activity-toolbar { flex: none; }
+  .active-quiz .activity-toolbar button { min-height: 34px; font-size: 13px; }
+  .active-quiz .score { gap: 8px; }
+  .active-quiz .round-progress { flex: none; margin: 3px 0 5px; }
+  .active-quiz .round-progress progress { height: 4px; }
+  .active-quiz .quiz-grid { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 5px; }
+  .active-quiz .quiz-prompt { flex: none; padding: 5px 9px; }
+  .active-quiz .quiz-prompt h1 { font-size: clamp(18px, 5.3vw, 24px); margin: 2px 0 1px; }
+  .active-quiz .prompt-label { font-size: 11px; }
+  .active-quiz .quiz-prompt p { font-size: 12px; line-height: 1.25; }
+  .active-quiz .quiz-prompt .quiz-note { display: none; }
+  .active-quiz .quiz-map { flex: 1; min-height: 0; }
+  .active-quiz .atlas { min-height: 0; touch-action: none; overscroll-behavior: none; }
+  .active-quiz .atlas .geo { inset: 31px 0; height: calc(100% - 62px); }
+  .active-quiz .atlas-tools { top: 3px; right: 4px; display: flex; }
+  .active-quiz .atlas-tools button,
+  .active-quiz .inset-toggle { min-height: 32px; }
+  .active-quiz .atlas-tools button { width: 36px; }
+  .active-quiz .atlas-bottom { bottom: 3px; left: 4px; right: 4px; }
+  .active-quiz .quiz-response {
+    display: grid;
+    align-items: end;
+    flex: none;
+    min-height: 158px;
+    padding: 5px 7px;
+  }
+  .active-quiz .answer-entry, .active-quiz .answer-outcome { grid-area: 1 / 1; min-width: 0; }
+  .active-quiz [data-feedback="true"] .answer-entry { visibility: hidden; }
+  .active-quiz .answer-tabs { margin-bottom: 4px; }
+  .active-quiz .answer-tabs button { min-height: 28px; }
+  .active-quiz .choices { gap: 4px; }
+  .active-quiz .choices button { min-height: 34px; padding: 4px; gap: 4px; font-size: 12px; line-height: 1.15; }
+  .active-quiz .choices button > span { width: 17px; height: 18px; }
+  .active-quiz .answer-form { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .active-quiz .answer-form .primary { padding-inline: 8px; font-size: 13px; }
+  .active-quiz .skip, .active-quiz .next { min-height: 32px; margin-top: 4px; }
+  .active-quiz .feedback { margin: 0; padding: 5px 7px 8px; gap: 5px; font-size: 13px; }
+  .active-quiz .feedback p { line-height: 1.22; }
+  .active-quiz .feedback svg { width: 16px; }
+}
+
+@media (min-width: 681px) {
+  .active-quiz [data-feedback="true"] .skip { display: none; }
+}

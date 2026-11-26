@@ -225,7 +225,7 @@ function Quiz({ round, onAnswer, onExit, replay }: {
     event.preventDefault();
     if (typed.trim()) respond(typed);
   };
-  return <main className="container practice">
+  return <main className="container practice active-quiz">
     <div className="activity-toolbar">
       <button className="back" onClick={onExit}><ArrowLeft size={17} /> К режимам</button>
       <div className="score" aria-label="Счёт"><span className="green-text"><Check size={17} /> {correct}</span>
@@ -240,41 +240,44 @@ function Quiz({ round, onAnswer, onExit, replay }: {
         <span className="prompt-label">{instruction}</span><h1>{question}</h1>
         {round.mode === 'byCapital' && region.id === 'RU-MOS' && <p>Здесь находится Дом правительства Московской области.</p>}
         {round.mode === 'byCapital' && region.id === 'RU-MOW' && <p>Выбери город федерального значения.</p>}
-        {mapQuiz && <p>Выбери область карты. Для небольших субъектов открой врезки.</p>}
-        {region.note && (round.mode === 'capital' || round.mode === 'byCapital') && feedback && <p>{region.note}</p>}
+        {region.note && (round.mode === 'capital' || round.mode === 'byCapital') && feedback && <p className="quiz-note">{region.note}</p>}
       </section>
-      <div className="quiz-map"><RegionMap interactive choose={mapQuiz && !feedback ? respond : undefined}
+      <div className="quiz-map"><RegionMap interactive questionKey={index} reviewingMistake={feedback?.state === 'wrong'} choose={mapQuiz && !feedback ? respond : undefined}
         target={!feedback && round.mode === 'guess' ? region.id : undefined}
         correct={feedback ? region.id : undefined} wrong={feedback?.wrongId} /></div>
-      <section className="quiz-response">
-        {!mapQuiz && <>
-          <div className="answer-tabs">
-            <button disabled={Boolean(feedback)} aria-pressed={input === 'choice'} onClick={() => setInput('choice')}>Варианты</button>
-            <button disabled={Boolean(feedback)} aria-pressed={input === 'text'} onClick={() => setInput('text')}>Ввод текста</button>
-          </div>
-          {input === 'choice' ? <div className="choices">
-            {options.map((option, position) => <button key={option} disabled={Boolean(feedback)} onClick={() => respond(option)}
-              className={feedback && option === correctAnswer ? 'choice-correct' : feedback?.answer === option ? 'choice-wrong' : ''}>
-              <span>{position + 1}</span>{option}
-            </button>)}
-          </div> : <form className="answer-form" onSubmit={submit}>
-            <input aria-label="Твой ответ" placeholder="Введи ответ" autoComplete="off" aria-invalid={feedback?.state === 'wrong' || undefined} value={typed} disabled={Boolean(feedback)} onChange={event => setTyped(event.target.value)} />
-            <button className="primary" disabled={!typed.trim() || Boolean(feedback)} type="submit">Проверить</button>
-          </form>}
-        </>}
-        {feedback ? <div className={'feedback ' + feedback.state} role="status">
-          {feedback.state === 'correct' ? <Check size={20} /> : feedback.state === 'wrong' ? <X size={20} /> : <CircleHelp size={20} />}
-          <div><strong>{feedback.state === 'correct' ? 'Верно!' : feedback.state === 'wrong' ? 'Неверно' : 'Вопрос пропущен'}</strong>
-            {feedback.state === 'wrong' ? <>
-              <p>Твой ответ: {feedback.answer}</p>
-              <p>Правильный ответ: {correctAnswer}</p>
-            </> : <p>{correctAnswer}</p>}
-          </div>
+      <section className="quiz-response" data-feedback={Boolean(feedback)}>
+        <div className="answer-entry">
+          {!mapQuiz && <>
+            <div className="answer-tabs">
+              <button disabled={Boolean(feedback)} aria-pressed={input === 'choice'} onClick={() => setInput('choice')}>Варианты</button>
+              <button disabled={Boolean(feedback)} aria-pressed={input === 'text'} onClick={() => setInput('text')}>Ввод текста</button>
+            </div>
+            {input === 'choice' ? <div className="choices">
+              {options.map((option, position) => <button key={option} disabled={Boolean(feedback)} onClick={() => respond(option)}
+                className={feedback && option === correctAnswer ? 'choice-correct' : feedback?.answer === option ? 'choice-wrong' : ''}>
+                <span>{position + 1}</span>{option}
+              </button>)}
+            </div> : <form className="answer-form" onSubmit={submit}>
+              <input aria-label="Твой ответ" placeholder="Введи ответ" autoComplete="off" maxLength={96} aria-invalid={feedback?.state === 'wrong' || undefined} value={typed} disabled={Boolean(feedback)} onChange={event => setTyped(event.target.value)} />
+              <button className="primary" disabled={!typed.trim() || Boolean(feedback)} type="submit">Проверить</button>
+            </form>}
+          </>}
+          <button className="skip" disabled={Boolean(feedback)} onClick={() => respond()}>Пропустить <ChevronRight size={17} /></button>
+        </div>
+        <div className="answer-outcome">
+          {feedback ? <div className={'feedback ' + feedback.state} role="status">
+            {feedback.state === 'correct' ? <Check size={20} /> : feedback.state === 'wrong' ? <X size={20} /> : <CircleHelp size={20} />}
+            <div><strong>{feedback.state === 'correct' ? 'Верно!' : feedback.state === 'wrong' ? 'Неверно' : 'Вопрос пропущен'}</strong>
+              {feedback.state === 'wrong' ? <>
+                <p>Твой ответ: {feedback.answer}</p>
+                <p>Правильный ответ: {correctAnswer}</p>
+              </> : <p>{correctAnswer}</p>}
+            </div>
           {feedback.state === 'wrong' && <div className="feedback-countdown" aria-hidden="true"
             style={{ animationDuration: wrongAnswerDelay + 'ms' }} />}
         </div> : null}
-        {!feedback ? <button className="skip" onClick={() => respond()}>Пропустить <ChevronRight size={17} /></button>
-          : feedback.state !== 'correct' && <button className="primary next" onClick={next}>{index + 1 === total ? 'К результатам' : 'Следующий вопрос'} <ArrowRight size={17} /></button>}
+        {feedback && feedback.state !== 'correct' && <button className="primary next" onClick={next}>{index + 1 === total ? 'К результатам' : 'Следующий вопрос'} <ArrowRight size={17} /></button>}
+        </div>
       </section>
     </div>
   </main>;
@@ -327,7 +330,7 @@ function Directory({ progress, show }: { progress: Progress; show: (id: string) 
   </main>;
 }
 
-type Page = 'home' | 'explore' | 'directory' | 'quiz';
+type Page = 'home' | 'explore' | 'directory' | 'quiz' | 'about';
 const storageKey = 'georussia-progress-v1';
 function stored(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -403,10 +406,17 @@ export default function App() {
     {page === 'quiz' && round && <Quiz key={round.key} round={round} onAnswer={onAnswer} onExit={() => navigate('home')} replay={replay} />}
     {page === 'explore' && <Explore key={initialRegion} onExit={() => navigate('home')} initialRegion={initialRegion} />}
     {page === 'directory' && <Directory progress={progress} show={show} />}
-    <footer className="container footer">
-      <div className="footer-note"><CircleHelp size={16} /><span>{boundaryNote}</span></div>
-      <div><a href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer">geoBoundaries</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a></div>
-    </footer>
+    {page === 'about' && <main className="container directory about">
+      <button className="back" onClick={() => navigate('home')}><ArrowLeft size={17} /> К режимам</button>
+      <h1>О приложении</h1>
+      <p>{boundaryNote}</p>
+      <h2>Источники геоданных</h2>
+      <p><a href="https://www.geoboundaries.org/api/current/gbOpen/RUS/ADM1/">geoBoundaries · Россия</a> · <a href="https://www.geoboundaries.org/api/current/gbOpen/UKR/ADM1/">geoBoundaries · Украина</a></p>
+      <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></p>
+    </main>}
+    {page !== 'quiz' && page !== 'about' && <footer className="container footer">
+      <button className="back" onClick={() => navigate('about')}><CircleHelp size={16} /> О приложении</button>
+    </footer>}
     {setup && <Setup mode={setup} settings={settings} setSettings={setSettings} pool={pool} close={() => setSetup(undefined)} start={start} />}
   </>;
 }
