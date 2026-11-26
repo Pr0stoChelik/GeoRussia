@@ -353,12 +353,23 @@ progress::-moz-progress-bar { background: var(--accent); }
   .active-quiz .atlas-bottom { bottom: 3px; left: 4px; right: 4px; }
   .active-quiz .quiz-response {
     display: grid;
-    align-items: end;
+    grid-template-rows: 1fr 0fr;
     flex: none;
-    min-height: 158px;
+    transition: grid-template-rows 180ms ease-out;
     padding: 5px 7px;
   }
-  .active-quiz .answer-entry, .active-quiz .answer-outcome { grid-area: 1 / 1; min-width: 0; }
+  .active-quiz .quiz-response[data-feedback="true"] { grid-template-rows: 0fr 1fr; }
+  .active-quiz .answer-entry, .active-quiz .answer-outcome {
+    min-width: 0;
+    min-height: 0;
+    overflow: clip;
+  }
+  .active-quiz .quiz-response[data-map-answer="true"] .skip {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 0;
+    justify-content: center;
+  }
   .active-quiz [data-feedback="true"] .answer-entry { visibility: hidden; }
   .active-quiz .answer-tabs { margin-bottom: 4px; }
   .active-quiz .answer-tabs button { min-height: 28px; }

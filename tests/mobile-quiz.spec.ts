@@ -16,13 +16,24 @@ for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
       const selected = regions.find(r => r.name === 'Ханты-Мансийский автономный округ — Югра')!;
       let target = await page.locator('.quiz-prompt h1').innerText();
       for (let i = 0; i < 3 && target !== selected.name; i++) {
+        await page.getByRole('button', { name: 'Увеличить', exact: true }).tap();
+        const transform = await layer.getAttribute('transform');
+        expect(transform).toContain('scale(1.5)');
         await page.getByRole('button', { name: 'Пропустить' }).click();
+        await expect(layer).toHaveAttribute('transform', transform!);
         await page.getByRole('button', { name: 'Следующий вопрос' }).click();
         target = await page.locator('.quiz-prompt h1').innerText();
       }
       expect(target).toBe(selected.name);
       const wrong = regions.find(r => r.id === 'RU-YAN')!;
+      const panel = page.locator('.quiz-response');
+      const settlePanel = () => panel.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
+      await settlePanel();
       const before = await map.boundingBox();
+      const skip = await page.locator('.quiz-response .skip').boundingBox();
+      expect(skip!.height).toBeGreaterThanOrEqual(44);
+      expect(skip!.height).toBeLessThanOrEqual(48);
+      expect((await panel.boundingBox())!.height).toBeLessThanOrEqual(58);
       expect(before!.height).toBeGreaterThan(180);
       const visibleWithoutScroll = async (selector: string) => {
         const bounds = await page.locator(selector).boundingBox();
@@ -34,16 +45,18 @@ for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
           fits: document.documentElement.scrollHeight <= window.innerHeight + 1,
         }))).toEqual({ scroll: 0, fits: true });
       };
+      await settlePanel();
       await visibleWithoutScroll('.quiz-response .skip');
       await page.getByRole('button', { name: 'Увеличить', exact: true }).tap();
       await expect(layer).toHaveAttribute('transform', /scale\(1.5\)/);
       await map.locator('.geo path[data-region="' + wrong.id + '"]').press('Enter');
       await expect(page.getByRole('status')).toContainText(selected.name);
       await expect(page.getByRole('status')).toContainText(wrong.name);
+      await settlePanel();
       await visibleWithoutScroll('.feedback');
       await visibleWithoutScroll('.feedback-countdown');
       await visibleWithoutScroll('.quiz-response .next');
-      expect(await map.boundingBox()).toEqual(before);
+      await expect.poll(async () => (await map.boundingBox())!.height).toBeLessThan(before!.height - 20);
       await expect(layer).toHaveAttribute('transform', /scale\(1\)/);
       await expect(map.locator('.geo path.correct')).toHaveAttribute('data-region', selected.id);
       await expect(map.locator('.geo path.wrong')).toHaveAttribute('data-region', wrong.id);
@@ -57,6 +70,7 @@ for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
       })).toBe(true);
       await page.locator('.quiz-response .next').tap();
       await expect(layer).toHaveAttribute('transform', /scale\(1\)/);
+      await settlePanel();
       await visibleWithoutScroll('.quiz-response .skip');
     } finally {
       await context.close();

@@ -245,7 +245,7 @@ function Quiz({ round, onAnswer, onExit, replay }: {
       <div className="quiz-map"><RegionMap interactive questionKey={index} reviewingMistake={feedback?.state === 'wrong'} choose={mapQuiz && !feedback ? respond : undefined}
         target={!feedback && round.mode === 'guess' ? region.id : undefined}
         correct={feedback ? region.id : undefined} wrong={feedback?.wrongId} /></div>
-      <section className="quiz-response" data-feedback={Boolean(feedback)}>
+      <section className="quiz-response" data-map-answer={mapQuiz} data-feedback={Boolean(feedback)}>
         <div className="answer-entry">
           {!mapQuiz && <>
             <div className="answer-tabs">
