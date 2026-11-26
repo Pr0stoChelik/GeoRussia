@@ -27,6 +27,7 @@ type Settings = {
 type Result = { region: Region; state: 'correct' | 'wrong' | 'skipped'; answer?: string; wrongId?: string };
 type Round = { mode: QuizMode; questions: Region[]; settings: Settings; key: number };
 
+const wrongAnswerDelay = 3000;
 const initial: Settings = { count: 10, type: '', district: '', input: 'choice', timer: false, adaptive: false };
 const glossary = [...regions].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 const isMapQuiz = (mode: QuizMode) => mode === 'find' || mode === 'byCapital' || mode === 'review';
@@ -159,12 +160,12 @@ function Quiz({ round, onAnswer, onExit, replay }: {
   const total = round.questions.length;
 
   const next = useCallback(() => {
-    setIndex(previous => previous + 1);
+    setIndex(previous => previous === index ? previous + 1 : previous);
     setTyped('');
-  }, []);
+  }, [index]);
   useEffect(() => {
-    if (feedback?.state !== 'correct') return;
-    const id = window.setTimeout(next, 650);
+    if (!feedback || feedback.state === 'skipped') return;
+    const id = window.setTimeout(next, feedback.state === 'wrong' ? wrongAnswerDelay : 650);
     return () => window.clearTimeout(id);
   }, [feedback, next]);
   useEffect(() => {
@@ -178,7 +179,7 @@ function Quiz({ round, onAnswer, onExit, replay }: {
     accepted.current = index;
     const right = answer !== undefined && (mapQuiz ? answer === region.id : matches(answer, variants(region, answerField)));
     const wrongRegion = answer && !right && answerField === 'name'
-      ? (mapQuiz ? byId.get(answer) : regions.find(candidate => candidate.name === answer)) : undefined;
+      ? (mapQuiz ? byId.get(answer) : regions.find(candidate => matches(answer, variants(candidate, 'name')))) : undefined;
     const result: Result = {
       region, state: answer === undefined ? 'skipped' : right ? 'correct' : 'wrong',
       answer: wrongRegion?.name ?? answer, wrongId: wrongRegion?.id,
@@ -248,8 +249,8 @@ function Quiz({ round, onAnswer, onExit, replay }: {
       <section className="quiz-response">
         {!mapQuiz && <>
           <div className="answer-tabs">
-            <button aria-pressed={input === 'choice'} onClick={() => setInput('choice')}>Варианты</button>
-            <button aria-pressed={input === 'text'} onClick={() => setInput('text')}>Ввод текста</button>
+            <button disabled={Boolean(feedback)} aria-pressed={input === 'choice'} onClick={() => setInput('choice')}>Варианты</button>
+            <button disabled={Boolean(feedback)} aria-pressed={input === 'text'} onClick={() => setInput('text')}>Ввод текста</button>
           </div>
           {input === 'choice' ? <div className="choices">
             {options.map((option, position) => <button key={option} disabled={Boolean(feedback)} onClick={() => respond(option)}
@@ -264,7 +265,13 @@ function Quiz({ round, onAnswer, onExit, replay }: {
         {feedback ? <div className={'feedback ' + feedback.state} role="status">
           {feedback.state === 'correct' ? <Check size={20} /> : feedback.state === 'wrong' ? <X size={20} /> : <CircleHelp size={20} />}
           <div><strong>{feedback.state === 'correct' ? 'Верно!' : feedback.state === 'wrong' ? 'Неверно' : 'Вопрос пропущен'}</strong>
-            <p>{correctAnswer}</p>{feedback.state === 'wrong' && input === 'text' && !mapQuiz && <small>Твой ответ: {feedback.answer}</small>}</div>
+            {feedback.state === 'wrong' ? <>
+              <p>Твой ответ: {feedback.answer}</p>
+              <p>Правильный ответ: {correctAnswer}</p>
+            </> : <p>{correctAnswer}</p>}
+          </div>
+          {feedback.state === 'wrong' && <div className="feedback-countdown" aria-hidden="true"
+            style={{ animationDuration: wrongAnswerDelay + 'ms' }} />}
         </div> : null}
         {!feedback ? <button className="skip" onClick={() => respond()}>Пропустить <ChevronRight size={17} /></button>
           : feedback.state !== 'correct' && <button className="primary next" onClick={next}>{index + 1 === total ? 'К результатам' : 'Следующий вопрос'} <ArrowRight size={17} /></button>}

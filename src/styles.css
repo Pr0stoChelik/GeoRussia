@@ -305,3 +305,15 @@ progress::-moz-progress-bar { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+.feedback.wrong { position: relative; padding-bottom: 15px; overflow: hidden; }
+.feedback.wrong > div:first-of-type { min-width: 0; overflow-wrap: anywhere; }
+.feedback-countdown {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  animation: feedback-countdown linear both;
+}
+@keyframes feedback-countdown { to { transform: scaleX(0); } }

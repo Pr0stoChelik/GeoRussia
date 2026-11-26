@@ -54,6 +54,8 @@ test('map round handles drag, scoring, review and reload', async ({ page }) => {
   const click = await targetPoint(path(page, wrong.id));
   await page.mouse.click(click.x, click.y);
   await expect(page.getByRole('status')).toContainText('Неверно');
+  await expect(page.getByRole('status')).toContainText('Твой ответ: ' + wrong.name);
+  await expect(page.getByRole('status')).toContainText('Правильный ответ: ' + target.name);
   await expect(path(page, wrong.id)).toHaveClass(/wrong/);
   await expect(path(page, target.id)).toHaveClass(/correct/);
   await expect(question(page)).toHaveText(target.name);
@@ -79,6 +81,7 @@ test('map round handles drag, scoring, review and reload', async ({ page }) => {
 
 test('capital answers, skip and replay, region guess and capital map rounds', async ({ page }) => {
   await page.goto('/');
+  await page.setViewportSize({ width: 390, height: 844 });
   await chooseMode(page, 'Назови столицу');
   await page.getByLabel('Тип субъекта').selectOption('obl');
   await page.getByRole('button', { name: 'Ввод текста' }).click();
@@ -95,10 +98,17 @@ test('capital answers, skip and replay, region guess and capital map rounds', as
   await page.getByRole('button', { name: 'Варианты' }).click();
   await expect(page.locator('.choices button')).toHaveCount(4);
   const wrong = page.locator('.choices button').filter({ hasNotText: 'Биробиджан' }).first();
+  await page.clock.install();
   await wrong.click();
   await expect(page.locator('.choice-wrong')).toHaveCount(1);
   await expect(page.locator('.choice-correct')).toContainText('Биробиджан');
-  await page.getByRole('button', { name: 'К результатам' }).click();
+  await expect(page.getByRole('status')).toContainText('Правильный ответ: Биробиджан');
+  await expect(page.locator('.feedback-countdown')).toBeVisible();
+  await expect(page.locator('.choices button').first()).toBeDisabled();
+  await page.clock.fastForward(2500);
+  await expect(page.getByRole('status')).toContainText('Неверно');
+  await page.clock.fastForward(500);
+  await expect(page.getByRole('heading', { name: 'Раунд завершён' })).toBeVisible();
   await expect(page.locator('.results-stats')).toContainText('0%');
   await page.getByRole('button', { name: 'Повторить ошибки' }).click();
   await page.getByRole('button', { name: 'Пропустить' }).click();
